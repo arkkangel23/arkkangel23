@@ -235,7 +235,7 @@ async def admin_login(login_data: AdminLogin):
 async def create_product(product: Product, admin: dict = Depends(get_current_admin)):
     product_dict = product.dict()
     await db.products.insert_one(product_dict)
-    return product_dict
+    return serialize_doc(product_dict)
 
 @app.put("/api/admin/products/{product_id}")
 async def update_product(product_id: str, product: Product, admin: dict = Depends(get_current_admin)):
@@ -243,7 +243,7 @@ async def update_product(product_id: str, product: Product, admin: dict = Depend
     result = await db.products.update_one({"id": product_id}, {"$set": product_dict})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Product not found")
-    return product_dict
+    return serialize_doc(product_dict)
 
 @app.delete("/api/admin/products/{product_id}")
 async def delete_product(product_id: str, admin: dict = Depends(get_current_admin)):
@@ -265,7 +265,7 @@ async def create_category(category: Category, admin: dict = Depends(get_current_
     
     category_dict = category.dict()
     await db.categories.insert_one(category_dict)
-    return category_dict
+    return serialize_doc(category_dict)
 
 @app.put("/api/admin/categories/{category_id}")
 async def update_category(category_id: str, category: Category, admin: dict = Depends(get_current_admin)):
@@ -273,7 +273,7 @@ async def update_category(category_id: str, category: Category, admin: dict = De
     result = await db.categories.update_one({"id": category_id}, {"$set": category_dict})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Category not found")
-    return category_dict
+    return serialize_doc(category_dict)
 
 @app.delete("/api/admin/categories/{category_id}")
 async def delete_category(category_id: str, admin: dict = Depends(get_current_admin)):
@@ -295,7 +295,7 @@ async def delete_category(category_id: str, admin: dict = Depends(get_current_ad
 @app.get("/api/admin/admins")
 async def get_admins(admin: dict = Depends(get_current_admin)):
     admins = await db.admins.find({}, {"password": 0}).to_list(length=None)
-    return admins
+    return serialize_docs(admins)
 
 @app.post("/api/admin/admins")
 async def create_admin(new_admin: Admin, admin: dict = Depends(get_current_admin)):
@@ -310,7 +310,7 @@ async def create_admin(new_admin: Admin, admin: dict = Depends(get_current_admin
     
     # Remove password from response
     admin_dict.pop("password")
-    return admin_dict
+    return serialize_doc(admin_dict)
 
 if __name__ == "__main__":
     import uvicorn

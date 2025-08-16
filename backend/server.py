@@ -155,6 +155,16 @@ async def startup_event():
         ]
         await db.products.insert_many(products)
 
+# Helper function to convert MongoDB documents
+def serialize_doc(doc):
+    if doc:
+        doc.pop('_id', None)  # Remove MongoDB _id field
+        return doc
+    return doc
+
+def serialize_docs(docs):
+    return [serialize_doc(doc) for doc in docs]
+
 # API Endpoints
 
 # Public endpoints
@@ -165,29 +175,30 @@ async def get_products(category_id: Optional[str] = None, limit: int = 10):
         query["category_id"] = category_id
     
     products = await db.products.find(query).limit(limit).to_list(length=None)
-    return products
+    return serialize_docs(products)
 
 @app.get("/api/products/random")
 async def get_random_products(limit: int = 6):
     pipeline = [{"$sample": {"size": limit}}]
     products = await db.products.aggregate(pipeline).to_list(length=None)
-    return products
+    return serialize_docs(products)
 
 @app.get("/api/products/{product_id}")
 async def get_product(product_id: str):
     product = await db.products.find_one({"id": product_id})
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
-    return product
+    return serialize_doc(product)
 
 @app.get("/api/categories")
 async def get_categories():
     categories = await db.categories.find({}).to_list(length=None)
-    return categories
+    return serialize_docs(categories)
 
 @app.get("/api/categories/tree")
 async def get_categories_tree():
     categories = await db.categories.find({}).to_list(length=None)
+    categories = serialize_docs(categories)
     
     # Organize into tree structure
     category_dict = {cat["id"]: cat for cat in categories}
